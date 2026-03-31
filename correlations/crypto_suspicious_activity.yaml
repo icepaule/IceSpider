@@ -32,8 +32,7 @@ aggregation:
   field: data
 
 analysis:
-  - method: threshold
-    minimum: 2
+  - method: match_all_to_first_collection
     field: data
 
 headline: "Suspicious cryptocurrency activity detected involving: {data}"

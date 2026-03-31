@@ -16,16 +16,11 @@ meta:
 
 collections:
   - collect:
-      - method: regex
-        field: data
-        value:
-          - "(?i)(admin|login|dashboard|console|manager|phpmyadmin|wp-admin|cpanel|webmail)"
       - method: exact
         field: type
         value:
           - URL_PASSWORD
           - URL_FORM
-          - LINKED_URL_INTERNAL
 
 aggregation:
   field: data

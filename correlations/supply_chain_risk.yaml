@@ -7,10 +7,9 @@ meta:
   name: "Third-party supply chain risk indicators"
   description: >
     Identifies external JavaScript, web frameworks, or third-party
-    services used by the target that have known vulnerabilities or
-    are served from potentially compromised sources. Supply chain
-    attacks through third-party components are increasingly common
-    and can bypass perimeter security controls.
+    services used by the target that have known vulnerabilities.
+    Supply chain attacks through third-party components are
+    increasingly common and can bypass perimeter security controls.
   risk: MEDIUM
   author: IceSpider
 
@@ -21,7 +20,6 @@ collections:
         value:
           - PROVIDER_JAVASCRIPT
           - SOFTWARE_USED
-          - URL_WEB_FRAMEWORK
   - collect:
       - method: exact
         field: type
@@ -34,8 +32,7 @@ aggregation:
   field: data
 
 analysis:
-  - method: threshold
-    minimum: 2
+  - method: match_all_to_first_collection
     field: data
 
 headline: "Supply chain risk: third-party component with vulnerabilities: {data}"
