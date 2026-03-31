@@ -65,8 +65,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir dnstwist snallygaster trufflehog
 
 # Install wafw00f
-RUN cd /tools && git clone --depth 1 https://github.com/EnableSecurity/wafw00f \
-    && cd wafw00f && python3 setup.py install
+RUN pip install --no-cache-dir wafw00f
 
 # Place database and logs outside installation directory
 ENV SPIDERFOOT_DATA=/var/lib/spiderfoot

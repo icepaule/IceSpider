@@ -33,7 +33,7 @@ aggregation:
   field: data
 
 analysis:
-  - method: match_all_to_first
+  - method: match_all_to_first_collection
     field: data
 
 headline: "Shadow infrastructure detected: {data} has expired certs/DNS but active services"

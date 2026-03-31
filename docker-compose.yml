@@ -31,9 +31,6 @@ services:
       - "127.0.0.1:5001:5001"
     volumes:
       - spiderfoot-data:/var/lib/spiderfoot
-      # Mount custom modules and correlations for live development
-      - ./modules:/home/spiderfoot/modules_custom:ro
-      - ./correlations:/home/spiderfoot/correlations_custom:ro
     environment:
       - SPIDERFOOT_DATA=/var/lib/spiderfoot
       - SPIDERFOOT_LOGS=/var/lib/spiderfoot/log
@@ -46,8 +43,6 @@ services:
     extra_hosts:
       - "ollama-host:10.10.0.210"
     restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
     mem_limit: 4g
     cpus: 2.0
     depends_on:
@@ -66,15 +61,19 @@ services:
   # Nginx - Reverse Proxy with Auth and TLS
   # ---------------------------------------------------------------------------
   nginx:
-    image: nginx:alpine
+    build:
+      context: ./nginx
+      dockerfile_inline: |
+        FROM nginx:alpine
+        RUN apk add --no-cache apache2-utils
+        COPY nginx.conf /etc/nginx/nginx.conf
     container_name: icespider-proxy
     ports:
       - "${NGINX_HTTP_PORT:-80}:80"
       - "${NGINX_HTTPS_PORT:-443}:443"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./certs:/etc/nginx/certs:ro
       - nginx-htpasswd:/etc/nginx/auth
+      - nginx-certs:/etc/nginx/certs
     environment:
       - AUTH_USER=${AUTH_USER:-icespider}
       - AUTH_PASS=${AUTH_PASS:-IceSpider2024!}
@@ -82,8 +81,15 @@ services:
     command:
       - -c
       - |
-        apk add --no-cache apache2-utils > /dev/null 2>&1
+        apk add --no-cache openssl > /dev/null 2>&1
+        mkdir -p /etc/nginx/auth /etc/nginx/certs
         htpasswd -bc /etc/nginx/auth/.htpasswd "$${AUTH_USER}" "$${AUTH_PASS}"
+        if [ ! -f /etc/nginx/certs/icespider.crt ]; then
+          openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
+            -keyout /etc/nginx/certs/icespider.key \
+            -out /etc/nginx/certs/icespider.crt \
+            -subj "/C=DE/O=IceSpider/CN=icespider.local" 2>/dev/null
+        fi
         nginx -g 'daemon off;'
     depends_on:
       spiderfoot:
@@ -99,7 +105,7 @@ services:
     image: dperson/torproxy:latest
     container_name: icespider-tor
     ports:
-      - "127.0.0.1:9050:9050"
+      - "127.0.0.1:9150:9050"
     environment:
       - TOR_NewCircuitPeriod=120
       - TOR_MaxCircuitDirtiness=600
@@ -114,6 +120,7 @@ volumes:
   spiderfoot-data:
     name: icespider-data
   nginx-htpasswd:
+  nginx-certs:
 
 networks:
   icespider-net:
