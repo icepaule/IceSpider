@@ -76,14 +76,16 @@ ENV SPIDERFOOT_CACHE=/var/lib/spiderfoot/cache
 RUN mkdir -p $SPIDERFOOT_DATA $SPIDERFOOT_LOGS $SPIDERFOOT_CACHE \
     && chown -R spiderfoot:spiderfoot $SPIDERFOOT_DATA
 
-# Copy SpiderFoot source
+# Clone SpiderFoot source from GitHub
 WORKDIR /home/spiderfoot
-COPY --from=spiderfoot-src /opt/spiderfoot/ /home/spiderfoot/
+RUN git clone --depth 1 https://github.com/smicallef/spiderfoot.git /tmp/spiderfoot \
+    && cp -a /tmp/spiderfoot/* /tmp/spiderfoot/.??* /home/spiderfoot/ 2>/dev/null; \
+    rm -rf /tmp/spiderfoot
 
-# Copy IceSpider custom modules (overlay on top of SpiderFoot modules)
+# Overlay IceSpider custom modules on top of SpiderFoot modules
 COPY modules/ /home/spiderfoot/modules/
 
-# Copy IceSpider custom correlation rules (overlay)
+# Overlay IceSpider custom correlation rules
 COPY correlations/ /home/spiderfoot/correlations/
 
 # Copy orchestrator scripts
