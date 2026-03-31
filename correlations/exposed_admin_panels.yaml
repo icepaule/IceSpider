@@ -1,0 +1,38 @@
+# IceSpider Correlation Rule: Exposed Admin Panels
+# Detects exposed admin interfaces combined with weak security indicators
+
+id: exposed_admin_panels
+version: 1
+meta:
+  name: "Exposed administration panel with security weaknesses"
+  description: >
+    Identifies web applications where admin panels or login pages are
+    publicly accessible and are combined with other security weaknesses
+    such as expired SSL certificates, default credentials exposure,
+    or missing security headers. This combination creates a high-risk
+    attack vector for unauthorized access.
+  risk: HIGH
+  author: IceSpider
+
+collections:
+  - collect:
+      - method: regex
+        field: data
+        value:
+          - "(?i)(admin|login|dashboard|console|manager|phpmyadmin|wp-admin|cpanel|webmail)"
+      - method: exact
+        field: type
+        value:
+          - URL_PASSWORD
+          - URL_FORM
+          - LINKED_URL_INTERNAL
+
+aggregation:
+  field: data
+
+analysis:
+  - method: threshold
+    minimum: 2
+    field: data
+
+headline: "Exposed admin panel detected: {data}"

@@ -1,0 +1,34 @@
+# IceSpider Correlation Rule: AI Threat Convergence
+# Identifies hosts with multiple AI-flagged threats converging on the same target
+
+id: ai_threat_convergence
+version: 1
+meta:
+  name: "Multiple threat indicators converging on single host"
+  description: >
+    Detects when multiple distinct threat intelligence sources flag the same
+    IP address or hostname as malicious. Convergence from 3+ independent
+    sources strongly indicates genuine compromise or active threat.
+    This is a high-confidence indicator requiring immediate investigation.
+  risk: HIGH
+  author: IceSpider
+
+collections:
+  - collect:
+      - method: exact
+        field: type
+        value:
+          - MALICIOUS_IPADDR
+          - MALICIOUS_INTERNET_NAME
+          - BLACKLISTED_IPADDR
+          - BLACKLISTED_INTERNET_NAME
+
+aggregation:
+  field: data
+
+analysis:
+  - method: threshold
+    minimum: 3
+    field: module
+
+headline: "High-confidence threat: {data} flagged by multiple intelligence sources"

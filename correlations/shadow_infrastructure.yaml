@@ -1,0 +1,39 @@
+# IceSpider Correlation Rule: Shadow Infrastructure
+# Detects forgotten or unmanaged infrastructure with active services
+
+id: shadow_infrastructure
+version: 1
+meta:
+  name: "Shadow infrastructure with active services"
+  description: >
+    Identifies potentially forgotten or unmanaged infrastructure that
+    still has active services running. This includes hosts with expired
+    SSL certificates, outdated software banners, or unresolved DNS
+    entries that still respond on open ports. Shadow IT represents a
+    significant security risk as it often lacks patching and monitoring.
+  risk: MEDIUM
+  author: IceSpider
+
+collections:
+  - collect:
+      - method: exact
+        field: type
+        value:
+          - SSL_CERTIFICATE_EXPIRED
+          - INTERNET_NAME_UNRESOLVED
+  - collect:
+      - method: exact
+        field: type
+        value:
+          - TCP_PORT_OPEN
+          - WEBSERVER_BANNER
+          - OPERATING_SYSTEM
+
+aggregation:
+  field: data
+
+analysis:
+  - method: match_all_to_first
+    field: data
+
+headline: "Shadow infrastructure detected: {data} has expired certs/DNS but active services"

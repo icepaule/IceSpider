@@ -1,0 +1,123 @@
+version: "3.8"
+
+# =============================================================================
+# IceSpider - AI-Enhanced OSINT Platform
+# =============================================================================
+#
+# Usage:
+#   cp config/env.example .env    # Configure API keys and settings
+#   docker-compose up -d --build  # Build and start all services
+#
+# Services:
+#   - spiderfoot: OSINT scanning engine with 230+ modules + custom AI modules
+#   - nginx:      Reverse proxy with TLS and basic authentication
+#   - tor:        SOCKS5 proxy for dark web OSINT modules
+#
+# Ollama runs externally on 10.10.0.210:11434
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # SpiderFoot - Core OSINT Engine
+  # ---------------------------------------------------------------------------
+  spiderfoot:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+      additional_contexts:
+        spiderfoot-src: /opt/spiderfoot
+    image: icespider:latest
+    container_name: icespider-core
+    ports:
+      - "127.0.0.1:5001:5001"
+    volumes:
+      - spiderfoot-data:/var/lib/spiderfoot
+      # Mount custom modules and correlations for live development
+      - ./modules:/home/spiderfoot/modules_custom:ro
+      - ./correlations:/home/spiderfoot/correlations_custom:ro
+    environment:
+      - SPIDERFOOT_DATA=/var/lib/spiderfoot
+      - SPIDERFOOT_LOGS=/var/lib/spiderfoot/log
+      - SPIDERFOOT_CACHE=/var/lib/spiderfoot/cache
+      - OLLAMA_HOST=${OLLAMA_HOST:-http://10.10.0.210:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3:8b}
+      - OLLAMA_TIMEOUT=${OLLAMA_TIMEOUT:-120}
+      - OLLAMA_TEMPERATURE=${OLLAMA_TEMPERATURE:-0.3}
+      - OLLAMA_CTX_SIZE=${OLLAMA_CTX_SIZE:-8192}
+    extra_hosts:
+      - "ollama-host:10.10.0.210"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    cpus: 2.0
+    depends_on:
+      tor:
+        condition: service_started
+    networks:
+      - icespider-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Nginx - Reverse Proxy with Auth and TLS
+  # ---------------------------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: icespider-proxy
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - nginx-htpasswd:/etc/nginx/auth
+    environment:
+      - AUTH_USER=${AUTH_USER:-icespider}
+      - AUTH_PASS=${AUTH_PASS:-IceSpider2024!}
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        apk add --no-cache apache2-utils > /dev/null 2>&1
+        htpasswd -bc /etc/nginx/auth/.htpasswd "$${AUTH_USER}" "$${AUTH_PASS}"
+        nginx -g 'daemon off;'
+    depends_on:
+      spiderfoot:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - icespider-net
+
+  # ---------------------------------------------------------------------------
+  # Tor - SOCKS5 Proxy for Dark Web Modules
+  # ---------------------------------------------------------------------------
+  tor:
+    image: dperson/torproxy:latest
+    container_name: icespider-tor
+    ports:
+      - "127.0.0.1:9050:9050"
+    environment:
+      - TOR_NewCircuitPeriod=120
+      - TOR_MaxCircuitDirtiness=600
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    networks:
+      - icespider-net
+
+volumes:
+  spiderfoot-data:
+    name: icespider-data
+  nginx-htpasswd:
+
+networks:
+  icespider-net:
+    driver: bridge
+    name: icespider-network

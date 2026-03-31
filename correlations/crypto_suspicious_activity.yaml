@@ -1,0 +1,39 @@
+# IceSpider Correlation Rule: Cryptocurrency Suspicious Activity
+# Correlates crypto wallet addresses with malicious indicators
+
+id: crypto_suspicious_activity
+version: 1
+meta:
+  name: "Cryptocurrency addresses linked to suspicious activity"
+  description: >
+    Identifies cryptocurrency wallet addresses (Bitcoin, Ethereum)
+    associated with the target that are also flagged as malicious
+    or appear in dark web content. This could indicate ransomware
+    involvement, money laundering, or illicit transactions.
+  risk: MEDIUM
+  author: IceSpider
+
+collections:
+  - collect:
+      - method: exact
+        field: type
+        value:
+          - BITCOIN_ADDRESS
+          - ETHEREUM_ADDRESS
+          - MALICIOUS_BITCOIN_ADDRESS
+  - collect:
+      - method: exact
+        field: type
+        value:
+          - DARKNET_MENTION_URL
+          - DARKNET_MENTION_CONTENT
+
+aggregation:
+  field: data
+
+analysis:
+  - method: threshold
+    minimum: 2
+    field: data
+
+headline: "Suspicious cryptocurrency activity detected involving: {data}"
