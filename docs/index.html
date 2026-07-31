@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IceSpider — KI-gestützte OSINT-Plattform</title>
+<style>
+:root { --primary:#1a56db; --primary-light:#e8effc; --bg:#f8fafc; --card:#ffffff; --text:#1e293b; --text-muted:#64748b; --border:#e2e8f0; --accent:#059669; --accent-light:#ecfdf5; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+.container { max-width:1100px; margin:0 auto; padding:0 24px; }
+header { background:linear-gradient(135deg,#1e3a5f 0%,#1a56db 100%); color:white; padding:60px 0 50px; }
+header h1 { font-size:2.5rem; margin-bottom:12px; display:flex; align-items:center; gap:16px; }
+header .icon { width:48px; height:48px; flex-shrink:0; }
+header p { font-size:1.15rem; opacity:0.9; max-width:700px; }
+.badge { display:inline-block; background:rgba(255,255,255,0.2); padding:4px 12px; border-radius:20px; font-size:0.85rem; margin-top:16px; }
+nav { background:var(--card); border-bottom:1px solid var(--border); position:sticky; top:0; box-shadow:0 1px 3px rgba(0,0,0,0.05); }
+nav .container { display:flex; overflow-x:auto; }
+nav a { padding:14px 20px; text-decoration:none; color:var(--text-muted); font-size:0.9rem; font-weight:500; white-space:nowrap; border-bottom:2px solid transparent; }
+nav a:hover { color:var(--primary); border-bottom-color:var(--primary); }
+section { padding:50px 0; }
+section:nth-child(even) { background:var(--card); }
+h2 { font-size:1.8rem; margin-bottom:24px; }
+h3 { font-size:1.2rem; margin:20px 0 12px; }
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; margin-top:20px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+section:nth-child(even) .card { background:var(--bg); }
+.card h3 { margin-top:0; color:var(--primary); }
+.card p { color:var(--text-muted); font-size:0.95rem; }
+table { width:100%; border-collapse:collapse; margin:16px 0; font-size:0.9rem; }
+th, td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); }
+th { background:var(--primary-light); color:var(--primary); font-weight:600; }
+.mermaid-wrap { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; margin:24px 0; overflow-x:auto; }
+section:nth-child(even) .mermaid-wrap { background:var(--bg); }
+pre:not(.mermaid) { background:#1e293b; color:#e2e8f0; padding:20px; border-radius:10px; overflow-x:auto; font-size:0.85rem; }
+code { background:var(--primary-light); padding:2px 6px; border-radius:4px; font-size:0.85rem; }
+pre code { background:none; padding:0; }
+.tech-grid { display:flex; flex-wrap:wrap; gap:12px; margin:20px 0; }
+.tech-item { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 18px; font-size:0.9rem; font-weight:500; }
+section:nth-child(even) .tech-item { background:var(--bg); }
+footer { background:#1e293b; color:#94a3b8; padding:40px 0; text-align:center; font-size:0.85rem; }
+footer a { color:#60a5fa; text-decoration:none; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:'default'});</script>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <h1>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 6v6M12 12 6 17M12 12l6 5"/></svg>
+      IceSpider
+    </h1>
+    <p>Eine erweiterte SpiderFoot-Installation mit lokaler Ollama-KI-Integration für automatisierte OSINT-Scans, Bedrohungsbewertung und Korrelationsanalyse.</p>
+    <span class="badge">AI-Enhanced OSINT Platform</span>
+  </div>
+</header>
+
+<nav>
+  <div class="container">
+    <a href="#ueberblick">Überblick</a>
+    <a href="#architektur">Architektur</a>
+    <a href="#techstack">Tech-Stack</a>
+    <a href="#quickstart">Quickstart</a>
+  </div>
+</nav>
+
+<section id="ueberblick">
+  <div class="container">
+    <h2>Überblick</h2>
+    <p>IceSpider ist ein containerisiertes OSINT-Toolkit auf Basis von <strong>SpiderFoot</strong> (230+ Standard-Module inkl. Nmap, Nuclei, WhatWeb, testssl.sh), das um eigene Module und eine lokal gehostete <strong>Ollama-LLM</strong>-Anbindung erweitert wurde. Statt Rohdaten liefert die Plattform automatisch aufbereitete Bedrohungseinschätzungen, Entitäten-Extraktion und Scan-Zusammenfassungen — ergänzt um eigene Korrelationsregeln, die Muster über mehrere Funde hinweg erkennen.</p>
+    <div class="card-grid">
+      <div class="card">
+        <h3>KI-Module</h3>
+        <p>Drei eigene SpiderFoot-Module (Analyzer, Summarizer, Entity-Extractor) senden Scan-Funde an ein lokales LLM zur automatisierten Risikoeinschätzung, Zusammenfassung und strukturierten Entitäten-Extraktion.</p>
+      </div>
+      <div class="card">
+        <h3>Erweiterte Module</h3>
+        <p>Zusätzliche OSINT-Module für IP-Reputation (AbuseIPDB) und CVE-Anreicherung über die NVD/NIST-API ergänzen das Standard-Modulset.</p>
+      </div>
+      <div class="card">
+        <h3>Eigene Korrelationsregeln</h3>
+        <p>Sechs zusätzliche Correlation Rules (u.a. Threat Convergence, Exposed Admin Panels, Credential Exposure Chain) verknüpfen einzelne Funde zu priorisierten Risikobildern.</p>
+      </div>
+      <div class="card">
+        <h3>Abgesicherter Zugriff</h3>
+        <p>Ein Nginx-Reverse-Proxy terminiert TLS und schützt die Web-UI per Basic Auth; ein Tor-SOCKS5-Proxy ermöglicht Dark-Web-fähige Module.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="architektur">
+  <div class="container">
+    <h2>Architektur</h2>
+    <div class="mermaid-wrap">
+      <pre class="mermaid">
+graph TD
+    User["Analyst / Browser"] -->|HTTPS + Basic Auth| Nginx["Nginx Reverse Proxy<br/>TLS-Terminierung"]
+    Nginx --> SF["SpiderFoot Core Engine<br/>230+ OSINT-Module"]
+    Orchestrator["orchestrator.py<br/>Scan-Automatisierung"] -->|REST API| SF
+
+    SF --> StdMods["Standard-Module<br/>Nmap · Nuclei · WhatWeb · testssl.sh"]
+    SF --> CustomMods["Eigene Module<br/>sfp_abuseipdb · sfp_cve_enrich"]
+    SF --> AIMods["KI-Module<br/>sfp_ollama_analyzer · _summarizer · _entities"]
+    SF --> Correlations["Correlation Engine<br/>6 eigene YAML-Regeln"]
+    SF --> DB[("SQLite<br/>Scan-Datenbank")]
+    SF -->|Dark-Web-Module| Tor["Tor SOCKS5 Proxy"]
+
+    AIMods -->|HTTP API| Ollama["Ollama LLM<br/>(eigenes Netzwerksegment)<br/>llama3 / mistral / mixtral"]
+    Ollama -->|Threat-Assessment · Zusammenfassung · Entitäten| AIMods
+    AIMods --> DB
+    Correlations --> DB
+
+    style Ollama fill:#ecfdf5,stroke:#059669
+    style SF fill:#e8effc,stroke:#1a56db
+      </pre>
+    </div>
+    <p>Anfragen laufen über den Nginx-Proxy mit TLS und Basic Auth an den SpiderFoot-Kern, der klassische OSINT-Module, eigene Erweiterungsmodule und die Korrelations-Engine orchestriert. Die KI-Module reichen ausgewählte Funde an ein separat betriebenes Ollama-LLM weiter und schreiben die angereicherten Ergebnisse zurück in die SpiderFoot-Datenbank. Ein Orchestrator-Skript kann Scans unabhängig von der Web-UI über die SpiderFoot-API anstoßen und im Anschluss automatisch einen KI-Report erzeugen.</p>
+  </div>
+</section>
+
+<section id="techstack">
+  <div class="container">
+    <h2>Tech-Stack</h2>
+    <div class="tech-grid">
+      <div class="tech-item">SpiderFoot</div>
+      <div class="tech-item">Python 3</div>
+      <div class="tech-item">CherryPy</div>
+      <div class="tech-item">Docker / Docker Compose</div>
+      <div class="tech-item">Ollama (lokales LLM)</div>
+      <div class="tech-item">llama3 / mistral / mixtral</div>
+      <div class="tech-item">Nginx</div>
+      <div class="tech-item">Tor / SOCKS5</div>
+      <div class="tech-item">SQLite</div>
+      <div class="tech-item">YAML (Correlation Rules)</div>
+      <div class="tech-item">Nmap · Nuclei · WhatWeb · testssl.sh</div>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="container">
+    <h2>Quickstart</h2>
+    <p>Kurzfassung des Deployments — Details und alle Umgebungsvariablen siehe README im Repository.</p>
+    <pre><code>git clone https://github.com/icepaule/IceSpider.git
+cd IceSpider
+
+# Konfiguration anlegen und Zugangsdaten/API-Keys eintragen
+cp config/env.example .env
+nano .env
+
+# TLS-Zertifikat generieren
+./scripts/generate-cert.sh
+
+# Stack bauen und starten
+docker-compose up -d --build</code></pre>
+    <h3>Scan starten</h3>
+    <pre><code>docker-compose exec spiderfoot python /home/spiderfoot/scripts/orchestrator.py \
+  --target example.com \
+  --name "Full OSINT Scan" \
+  --usecase all \
+  --ai-report</code></pre>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p><a href="https://github.com/icepaule/IceSpider">GitHub-Repository</a> &middot; <a href="https://icepaule.github.io/">Zurück zum Portfolio</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
